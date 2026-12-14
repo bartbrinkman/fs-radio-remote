@@ -1,0 +1,8 @@
+config.json
+data/
+__pycache__/
+*.pyc
+.impeccable/mocks/
+.impeccable/questions/
+.impeccable/review/
+.impeccable/decision-payload.json
