@@ -581,7 +581,7 @@ async function tryBase(b) {
 }
 function renderConnect(err) {
   document.documentElement.lang = lang;
-  $("now").hidden = true; $("pages").hidden = true;
+  $("now").hidden = true; $("pages").hidden = true; $("power").hidden = true;
   const saved = localStorage.getItem("bridge") || "";
   const inp = h("input", { type: "url", value: saved, placeholder: "https://pc.tailnet.ts.net/radio", "aria-label": t("address") });
   const httpsBlocked = location.protocol === "https:" && /^http:/.test(saved);
@@ -600,7 +600,7 @@ function renderConnect(err) {
 }
 async function start() {
   document.documentElement.lang = lang;
-  $("now").hidden = false; $("pages").hidden = false;
+  $("now").hidden = false; $("pages").hidden = false; $("power").hidden = false;
   wireNow();
   S.lastMode = S.state.status.mode; S.lastPower = S.state.status.power;
   try { [S.favs, S.recents] = await Promise.all([api("favourites"), api("recents")]); } catch { }
