@@ -40,10 +40,19 @@ Start the bridge when Windows starts: `powershell -ExecutionPolicy Bypass -File 
 
 ### The GitHub Pages version
 
-The app is also at **https://bartbrinkman.github.io/fs-radio-remote/**. It still needs your bridge. Browsers do
-not let an https page talk to a plain http address in your home network, so this version needs the bridge on an
-https address, for example with Tailscale: `tailscale serve --bg --set-path /radio http://127.0.0.1:8765`, then
-enter `https://<your-pc>.<tailnet>.ts.net/radio` in the app. On your home network, the address the bridge prints is
+### Away from home: Tailscale
+
+Give the bridge its own https address in your tailnet, on a free port:
+
+```
+tailscale serve --bg --https=8443 http://127.0.0.1:8765
+```
+
+Then open `https://<your-pc>.<tailnet>.ts.net:8443/` on your phone, with Tailscale on. The bridge serves the
+app there itself, so it works at home and away. Add it to your home screen.
+
+The copy at **https://bartbrinkman.github.io/fs-radio-remote/** can also connect to that address, but Chrome
+asks for "local network access" permission first and may block it. Opening the Tailscale address directly is
 simpler.
 
 ### Your own audio and separate Wi-Fi networks
