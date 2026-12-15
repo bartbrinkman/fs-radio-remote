@@ -146,7 +146,10 @@ class App:
                 if self.path_mode != cur:
                     # Unknown place (bridge just started, or the source changed): start at the top.
                     return self.top()
-                return self._remember(self.radio.nav_list())
+                try:
+                    return self._remember(self.radio.nav_list())
+                except RadioError:
+                    return self.top()   # the radio lost its place (woke up, used by hand)
             hit = self.cache.get(self._key(mode, []))
             return {"mode": mode, "path": [], "items": hit["items"] if hit else None,
                     "live": False, "total": hit and hit["total"], "more": False}
@@ -171,7 +174,12 @@ class App:
     def top(self) -> dict:
         with self.lock:
             self.path = []
-            return self._remember(self.radio.nav_root())
+            try:
+                return self._remember(self.radio.nav_root())
+            except RadioError:
+                # Right after waking up the radio can refuse its list for a moment.
+                time.sleep(1.5)
+                return self._remember(self.radio.nav_root())
 
     def search(self, key: int, name: str, term: str) -> dict:
         with self.lock:

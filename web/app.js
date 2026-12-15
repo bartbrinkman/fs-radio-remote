@@ -9,7 +9,7 @@ const WORDS = {
     onSource: s => `The radio is on ${s}.`, switchTo: s => `Switch to ${s}`, switching: "Switching…",
     cachedHint: "Last list seen on the radio. Tap a station to switch and play it.",
     noCache: "Switch the radio to this source to see its stations.",
-    top: "Top", back: "Back", filter: n => `Filter ${n} entries`, searchIR: "Search internet radio", search: "Search",
+    top: "Top", back: "Back", filter: n => `Filter ${n} entries`, searchIR: "Filter, or search all stations", search: "Search",
     noMatch: q => `Nothing matches “${q}”.`, emptyList: "This list is empty.", loading: "Loading…",
     favsEmpty: "No favourites yet. Tap the star next to any station to keep it here.",
     recent: "Recently played", presets: "Radio presets", removed: n => `Removed ${n}.`, undo: "Undo", added: n => `${n} is a favourite now.`,
@@ -34,7 +34,7 @@ const WORDS = {
     onSource: s => `De radio staat op ${s}.`, switchTo: s => `Naar ${s}`, switching: "Bezig met wisselen…",
     cachedHint: "De laatste lijst van de radio. Tik op een zender om te wisselen en te spelen.",
     noCache: "Zet de radio op deze bron om de zenders te zien.",
-    top: "Begin", back: "Terug", filter: n => `Filter ${n} regels`, searchIR: "Zoek internetradio", search: "Zoek",
+    top: "Begin", back: "Terug", filter: n => `Filter ${n} regels`, searchIR: "Filter, of zoek alle zenders", search: "Zoek",
     noMatch: q => `Niets gevonden voor “${q}”.`, emptyList: "Deze lijst is leeg.", loading: "Laden…",
     favsEmpty: "Nog geen favorieten. Tik op de ster naast een zender om hem hier te bewaren.",
     recent: "Laatst gespeeld", presets: "Voorkeuzes van de radio", removed: n => `${n} verwijderd.`, undo: "Ongedaan", added: n => `${n} is nu een favoriet.`,
@@ -348,7 +348,7 @@ async function renderBrowse(p, load) {
   if (live) kids.push(crumbs(b));
   if (live && p.id === "IR") kids.push(searchField(b));
   const items = b && b.items;
-  if (items && items.length > 8) kids.push(filterField(b.total || items.length));
+  if (items && items.length > 8 && !(live && p.id === "IR")) kids.push(filterField(b.total || items.length));
   if (!live) kids.push(h("p", { class: "note" }, items ? t("cachedHint") : t("noCache")));
   kids.push(items ? listEl(items, b, live) : live ? skeleton() : null);
   put(main, h("div", { class: "sec" }, ...kids));
@@ -375,7 +375,8 @@ function filterField(n) {
 function searchField(b) {
   const target = b && b.items && b.items.find(i => i.kind === "search");
   const inp = h("input", { type: "search", id: "irSearch", placeholder: t("searchIR"), "aria-label": t("searchIR"), autocomplete: "off",
-    enterkeyhint: "search", onkeydown: e => { if (e.key === "Enter") go(); } });
+    value: S.filter, enterkeyhint: "search", onkeydown: e => { if (e.key === "Enter") go(); },
+    oninput: e => { S.filter = e.target.value; const l = $("page").querySelector(".list"); if (l && S.browse && S.browse.items) l.replaceWith(listEl(S.browse.items, S.browse, true)); } });
   const go = () => {
     const term = inp.value.trim();
     if (!term) return inp.focus();

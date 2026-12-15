@@ -38,13 +38,8 @@
   </defs>
 </svg>
 
-<header class="bar" id="bar">
-  <h1>Radio</h1>
-  <span class="region" id="radioName"></span>
-  <button class="icon power" id="power" aria-label="Power" aria-pressed="false"><svg><use href="#i-power"/></svg></button>
-</header>
-
 <section class="now" id="now" aria-live="polite">
+  <span id="radioName" hidden></span>
   <div class="now-head">
     <div class="art" id="art" hidden></div>
     <div class="now-text">
@@ -53,6 +48,7 @@
       <p class="line" id="nowText"></p>
     </div>
     <button class="icon fav" id="favNow" hidden aria-label="Add to favourites" aria-pressed="false"><svg><use href="#i-star"/></svg></button>
+    <button class="icon power" id="power" aria-label="Power" aria-pressed="false"><svg><use href="#i-power"/></svg></button>
   </div>
   <div class="controls">
     <button class="icon" id="prev" data-ctl="prev" aria-label="Previous" hidden><svg><use href="#i-prev"/></svg></button>

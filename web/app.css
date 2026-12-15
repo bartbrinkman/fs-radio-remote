@@ -22,7 +22,7 @@
   --amber:#e9a23b; --amber-tint:rgba(233,162,59,.15); --amber-line:rgba(233,162,59,.6);
   --red:#ff6b5e; --red-hover:#ff8a80; --red-tint:rgba(255,107,94,.1);
   --hover-panel:#25262a; --hover-row:#222326;
-  --ctl-h:44px; --pad:16px;
+  --ctl-h:40px; --pad:12px;
   --ease:cubic-bezier(.16,1,.3,1);
 }
 *{box-sizing:border-box}
@@ -39,15 +39,6 @@ h1,h2,h3,p{margin:0}
 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:square;stroke-linejoin:miter}
 svg .fill{fill:currentColor;stroke:none}
 [hidden]{display:none !important}
-
-/* ------------------------------------------------------------------ title bar: the timetable's heading */
-.bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;
-  padding:calc(3px + env(safe-area-inset-top)) 4px 3px var(--pad);background:var(--panel);border-bottom:3px double var(--ink)}
-.bar .icon{width:40px;height:40px}
-.bar h1{font:800 20px/1 var(--font-head);letter-spacing:.01em}
-.bar .region{font:700 11.5px/1 var(--font-head);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.bar .power{margin-left:auto}
 
 /* ------------------------------------------------------------------ buttons: square, a control line */
 .icon{display:inline-grid;place-items:center;width:var(--ctl-h);height:var(--ctl-h);flex:none;padding:0;border:1px solid var(--ctl);
@@ -71,22 +62,26 @@ svg .fill{fill:currentColor;stroke:none}
 .btn.on{font-weight:800;box-shadow:inset 0 -2px 0 var(--amber)}
 
 /* ------------------------------------------------------------------ now playing */
-.now{padding:10px var(--pad);background:var(--panel);border-bottom:1px solid var(--line)}
-.now-head{display:flex;gap:12px;align-items:flex-start}
-.now-head .fav{margin:-2px -4px 0 0}
-.art{width:56px;height:56px;flex:none;border:1px solid var(--line);background:var(--field)}
+/* the player: no title bar above it, it carries the timetable's double rule */
+.now{padding:calc(8px + env(safe-area-inset-top)) var(--pad) 8px;background:var(--panel);border-bottom:3px double var(--ink)}
+.now-head{display:flex;gap:10px;align-items:center}
+.now-head .icon{width:36px;height:36px}
+.now-head .icon svg{width:20px;height:20px}
+.art{width:40px;height:40px;flex:none;border:1px solid var(--line);background:var(--field)}
 .art img{width:100%;height:100%;object-fit:cover;display:block}
 .now-text{min-width:0;flex:1}
-.src{font:800 12.5px/1 var(--font-head);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);display:flex;gap:8px;align-items:center}
+.src{font:800 11px/1 var(--font-head);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);display:flex;gap:8px;align-items:center}
 .src .dot{width:7px;height:7px;background:var(--amber);flex:none}
 .src .dot.off{background:var(--dimmer)}
-.now h2{font:800 24px/1.04 var(--font-head);letter-spacing:.005em;margin-top:5px;overflow-wrap:anywhere;text-wrap:balance}
-.now .line{color:var(--dim);font-size:14.5px;line-height:1.3;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.now h2{font:800 20px/1.1 var(--font-head);letter-spacing:.005em;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now .line{color:var(--dim);font-size:13.5px;line-height:1.3;margin-top:1px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .now.off h2{color:var(--dim)}
 /* one line: what the source allows (prev, play, next), then the volume */
-.controls{display:flex;align-items:center;gap:6px;margin-top:10px}
+.controls{display:flex;align-items:center;gap:6px;margin-top:8px}
+.controls .icon{width:36px;height:36px}
+.controls .icon svg{width:20px;height:20px}
 .volume{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
-.mute output{font:700 19px/1 var(--font-head)}
+.mute output{font:700 17px/1 var(--font-head)}
 .mute svg, .mute[aria-pressed="true"] output{display:none}
 .mute[aria-pressed="true"] svg{display:block;color:var(--amber)}
 .mute[aria-pressed="true"]{border-color:var(--amber-line)}
@@ -99,10 +94,10 @@ input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;hei
 input[type="range"]::-moz-range-thumb{width:12px;height:24px;border-radius:0;background:var(--ink);border:2px solid var(--bg)}
 
 /* ------------------------------------------------------------------ page bar: the sources, the open one underscored */
-.pages{position:sticky;top:calc(49px + env(safe-area-inset-top));z-index:15;display:flex;overflow-x:auto;scrollbar-width:none;
+.pages{position:sticky;top:0;z-index:15;display:flex;overflow-x:auto;scrollbar-width:none;
   background:var(--panel);border-bottom:1px solid var(--line);padding:0 6px}
 .pages::-webkit-scrollbar{display:none}
-.pages button{flex:none;min-height:42px;padding:0 12px;border:0;background:transparent;color:var(--dim);font:700 15px/1 var(--font-ui);
+.pages button{flex:none;min-height:38px;padding:0 10px;border:0;background:transparent;color:var(--dim);font:700 14px/1 var(--font-ui);
   cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;display:flex;align-items:center;gap:6px}
 .pages button:hover{color:var(--ink)}
 .pages button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--amber);font-weight:800}
@@ -110,8 +105,8 @@ input[type="range"]::-moz-range-thumb{width:12px;height:24px;border-radius:0;bac
 
 /* ------------------------------------------------------------------ sections */
 main{padding:0 var(--pad);outline:none}
-.sec{margin-top:14px}
-.sec > h3{font:800 13px/1 var(--font-head);letter-spacing:.08em;text-transform:uppercase;color:var(--ink);
+.sec{margin-top:10px}
+.sec > h3{font:800 12px/1 var(--font-head);letter-spacing:.08em;text-transform:uppercase;color:var(--ink);
   padding-bottom:6px;border-bottom:1px solid var(--ink);display:flex;align-items:baseline;gap:8px}
 .sec > h3 small{font:600 12px/1 var(--font-ui);letter-spacing:0;text-transform:none;color:var(--faint);margin-left:auto}
 .note{color:var(--dim);font-size:14.5px;line-height:1.45;margin:10px 0}
@@ -119,16 +114,18 @@ main{padding:0 var(--pad);outline:none}
 .notice p{flex:1 1 180px;color:var(--dim);font-size:15px}
 
 /* the place in the list: crumbs and the way up */
-.crumbs{display:flex;align-items:center;gap:6px;margin-top:6px;min-height:var(--ctl-h)}
+.crumbs{display:flex;align-items:center;gap:6px;margin-top:4px;min-height:34px}
+.crumbs .icon{width:34px;height:34px}
 .crumbs ol{display:flex;flex-wrap:wrap;gap:2px 0;list-style:none;margin:0;padding:0;min-width:0;flex:1}
-.crumbs li{font:700 14px/1.2 var(--font-head);letter-spacing:.04em;text-transform:uppercase;color:var(--dim);display:flex;align-items:center}
+.crumbs li{font:700 13px/1.2 var(--font-head);letter-spacing:.04em;text-transform:uppercase;color:var(--dim);display:flex;align-items:center}
 .crumbs li + li::before{content:"/";color:var(--dimmer);padding:0 6px}
 .crumbs li button{background:none;border:0;padding:4px 0;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer;text-align:left}
 .crumbs li button:hover{color:var(--ink)}
 .crumbs li:last-child{color:var(--ink)}
 
 /* fields */
-.field{display:flex;gap:8px;margin-top:8px}
+.field{display:flex;gap:6px;margin-top:6px}
+.field .btn{min-height:40px;padding:0 12px}
 .field input{flex:1;min-width:0;min-height:var(--ctl-h);padding:0 12px;border:1px solid var(--ctl);background:var(--field);color:var(--ink);
   font:400 16px var(--font-ui);border-radius:0;-webkit-appearance:none;appearance:none}
 .field input::placeholder{color:var(--faint)}
@@ -140,20 +137,21 @@ label.lab{display:block;font:600 12px/1 var(--font-ui);color:var(--dim);margin-t
 
 /* ------------------------------------------------------------------ the list: ruled rows with dotted leaders */
 .list{list-style:none;margin:4px 0 0;padding:0}
-.row{display:flex;align-items:center;min-height:46px;border-bottom:1px solid var(--line-soft);transition:background .12s}
+.row{display:flex;align-items:center;min-height:42px;border-bottom:1px solid var(--line-soft);transition:background .12s}
 .row:hover{background:var(--hover-row)}
-.row > .go{flex:1;min-width:0;display:flex;align-items:baseline;gap:10px;min-height:46px;padding:0 4px 0 2px;background:none;border:0;
-  color:var(--ink);font:600 17px/1.25 var(--font-ui);text-align:left;cursor:pointer;align-self:stretch;align-items:center}
+.row > .go{flex:1;min-width:0;display:flex;align-items:baseline;gap:10px;min-height:42px;padding:0 4px 0 2px;background:none;border:0;
+  color:var(--ink);font:600 15.5px/1.25 var(--font-ui);text-align:left;cursor:pointer;align-self:stretch;align-items:center}
 .row .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .row .lead{flex:1 1 auto;min-width:16px;border-bottom:2px dotted var(--dimmer);align-self:center;transform:translateY(4px);transition:border-color .12s}
 .row:hover .lead{border-color:var(--dim)}
-.row .val{flex:none;font:600 14px/1 var(--font-head);letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
+.row .val{flex:none;font:600 12.5px/1 var(--font-head);letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
 .row .val svg{width:18px;height:18px;vertical-align:middle;color:var(--dim)}
 .row.dir .name{font-weight:700}
 .row.onair{background:var(--amber-tint)}
 .row.onair .val{color:var(--amber)}
 .row.onair .lead{border-color:var(--amber-line)}
-.row .star{width:44px;height:44px;border-color:transparent}
+.row .star{width:40px;height:40px;border-color:transparent}
+.row .star svg{width:19px;height:19px}
 .row .star:hover{border-color:var(--ctl)}
 .row .rm{color:var(--red);border-color:transparent}
 .row .rm:hover{color:var(--red-hover);background:var(--red-tint);border-color:var(--red)}
@@ -163,8 +161,8 @@ label.lab{display:block;font:600 12px/1 var(--font-ui);color:var(--dim);margin-t
 
 /* loading: dashed rules where rows will be */
 .skel{list-style:none;margin:4px 0 0;padding:0}
-.skel li{height:46px;border-bottom:1px dashed var(--line);position:relative}
-.skel li::before{content:"";position:absolute;left:2px;top:17px;height:12px;width:var(--w,50%);background:var(--raised)}
+.skel li{height:42px;border-bottom:1px dashed var(--line);position:relative}
+.skel li::before{content:"";position:absolute;left:2px;top:15px;height:12px;width:var(--w,50%);background:var(--raised)}
 @media (prefers-reduced-motion:no-preference){
   .skel li::before{animation:pulse 1.2s var(--ease) infinite alternate}
   @keyframes pulse{from{opacity:.55}to{opacity:1}}
