@@ -246,6 +246,22 @@ class App:
             hit = self.more()
         return None
 
+    def switch(self, index: int) -> dict:
+        """Change source, then give its list (sources with a list only)."""
+        self.set_mode(index)
+        ident = next((m["id"] for m in self.get_info()["modes"] if m["index"] == index), "")
+        if ident not in ("IR", "MP", "DAB"):
+            return {"mode": index, "path": [], "items": None, "live": True, "total": None, "more": False}
+        # The radio can stop answering for a few seconds while it changes source.
+        for wait in (0, 1.5, 3):
+            time.sleep(wait)
+            try:
+                return self.browse(None)
+            except RadioError:
+                if wait == 3:
+                    raise
+        return {}
+
     def set_mode(self, index: int) -> None:
         with self.lock:
             self.radio.set_mode(int(index))
@@ -436,8 +452,7 @@ class Handler(BaseHTTPRequestHandler):
                 codes = {"stop": 0, "play": 1, "pause": 2, "next": 3, "prev": 4}
                 r.set("play.control", codes[b["action"]])
             elif route == "mode":
-                a.set_mode(int(b["index"]))
-                return self._json(a.browse(None))
+                return self._json(a.switch(int(b["index"])))
             elif route == "eq":
                 r.set("sys.audio.eqPreset", int(b["index"]))
             elif route == "fm":

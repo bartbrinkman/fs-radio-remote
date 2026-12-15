@@ -13,6 +13,7 @@ const WORDS = {
     noMatch: q => `Nothing matches “${q}”.`, emptyList: "This list is empty.", loading: "Loading…",
     favsEmpty: "No favourites yet. Tap the star next to any station to keep it here.",
     recent: "Recently played", presets: "Radio presets", removed: n => `Removed ${n}.`, undo: "Undo", added: n => `${n} is a favourite now.`,
+    mute: "Mute", unmute: "Unmute",
     favAdd: n => `Add ${n} to favourites`, favRemove: n => `Remove ${n} from favourites`,
     seekDown: "Seek down", seekUp: "Seek up", tuneTo: "Tune to (MHz)", tune: "Tune",
     spotifyNote: "Choose music in the Spotify app and pick this radio as the speaker. Then play, pause and skip here.",
@@ -37,6 +38,7 @@ const WORDS = {
     noMatch: q => `Niets gevonden voor “${q}”.`, emptyList: "Deze lijst is leeg.", loading: "Laden…",
     favsEmpty: "Nog geen favorieten. Tik op de ster naast een zender om hem hier te bewaren.",
     recent: "Laatst gespeeld", presets: "Voorkeuzes van de radio", removed: n => `${n} verwijderd.`, undo: "Ongedaan", added: n => `${n} is nu een favoriet.`,
+    mute: "Geluid uit", unmute: "Geluid aan",
     favAdd: n => `${n} toevoegen aan favorieten`, favRemove: n => `${n} uit favorieten halen`,
     seekDown: "Zoek omlaag", seekUp: "Zoek omhoog", tuneTo: "Afstemmen op (MHz)", tune: "Afstemmen",
     spotifyNote: "Kies muziek in de Spotify-app en kies deze radio als speaker. Daarna kun je hier spelen, pauzeren en overslaan.",
@@ -137,8 +139,9 @@ function renderNow() {
   } else art.hidden = true;
   const id = (info.modes.find(m => m.index === st.mode) || {}).id;
   const skip = ["FM", "Spotify", "MP", "DMR"].includes(id);
-  $("prev").disabled = $("next").disabled = !st.power || !skip;
-  $("playpause").disabled = !st.power || id === "DAB" || id === "FM";
+  // Show only what this source can do: the volume gets the rest of the line.
+  $("prev").hidden = $("next").hidden = !st.power || !skip;
+  $("playpause").hidden = !st.power || id === "DAB" || id === "FM";
   put($("playpause"), icon(st.playStatus === 2 ? (id === "IR" ? "stop" : "pause") : "play"));
   $("prev").setAttribute("aria-label", id === "FM" ? t("seekDown") : "Previous");
   $("next").setAttribute("aria-label", id === "FM" ? t("seekUp") : "Next");
@@ -148,7 +151,7 @@ function renderNow() {
   if (Date.now() > S.volHold) { vol.value = st.volume; $("volFig").textContent = st.volume; }
   vol.style.setProperty("--fill", (vol.value / steps * 100) + "%");
   $("mute").setAttribute("aria-pressed", st.mute);
-  put($("mute"), icon(st.mute ? "mute" : "vol"));
+  $("mute").setAttribute("aria-label", st.mute ? t("unmute") : t("mute"));
   // The star only shows when something is on air that the app can find again.
   const cur = st.power && [1, 2, 4].includes(st.playStatus) ? currentAsFav() : null;   // buffering, playing, rebuffering
   const isFav = !!(cur && S.favs.some(f => sameFav(f, cur)));

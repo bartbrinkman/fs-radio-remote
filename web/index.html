@@ -52,19 +52,18 @@
       <h2 id="nowName">&nbsp;</h2>
       <p class="line" id="nowText"></p>
     </div>
-  </div>
-  <div class="transport">
-    <button class="icon" id="prev" data-ctl="prev" aria-label="Previous"><svg><use href="#i-prev"/></svg></button>
-    <button class="icon" id="playpause" aria-label="Play or pause"><svg><use href="#i-pause"/></svg></button>
-    <button class="icon" id="next" data-ctl="next" aria-label="Next"><svg><use href="#i-next"/></svg></button>
     <button class="icon fav" id="favNow" hidden aria-label="Add to favourites" aria-pressed="false"><svg><use href="#i-star"/></svg></button>
   </div>
-  <div class="volume">
-    <button class="icon" id="mute" aria-label="Mute" aria-pressed="false"><svg><use href="#i-vol"/></svg></button>
-    <button class="icon" id="volDown" aria-label="Volume down"><svg><use href="#i-minus"/></svg></button>
-    <input type="range" id="vol" min="0" max="32" step="1" value="0" aria-label="Volume">
-    <button class="icon" id="volUp" aria-label="Volume up"><svg><use href="#i-plus"/></svg></button>
-    <output id="volFig" for="vol">0</output>
+  <div class="controls">
+    <button class="icon" id="prev" data-ctl="prev" aria-label="Previous" hidden><svg><use href="#i-prev"/></svg></button>
+    <button class="icon" id="playpause" aria-label="Play or pause" hidden><svg><use href="#i-pause"/></svg></button>
+    <button class="icon" id="next" data-ctl="next" aria-label="Next" hidden><svg><use href="#i-next"/></svg></button>
+    <div class="volume">
+      <button class="icon" id="volDown" aria-label="Volume down"><svg><use href="#i-minus"/></svg></button>
+      <input type="range" id="vol" min="0" max="32" step="1" value="0" aria-label="Volume">
+      <button class="icon" id="volUp" aria-label="Volume up"><svg><use href="#i-plus"/></svg></button>
+      <button class="icon mute" id="mute" aria-label="Mute" aria-pressed="false"><output id="volFig" for="vol">0</output><svg><use href="#i-mute"/></svg></button>
+    </div>
   </div>
 </section>
 
