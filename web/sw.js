@@ -1,5 +1,5 @@
 /* Keeps the app shell available offline; the radio itself is always live. */
-const CACHE = "radio-v2";
+const CACHE = "radio-v3";
 const SHELL = ["./", "index.html", "app.css", "app.js", "icon.svg", "manifest.webmanifest",
   "fonts/sofia-sans-latin.woff2", "fonts/sofia-sans-condensed-latin.woff2"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));

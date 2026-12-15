@@ -13,7 +13,7 @@ const WORDS = {
     noMatch: q => `Nothing matches “${q}”.`, emptyList: "This list is empty.", loading: "Loading…",
     favsEmpty: "No favourites yet. Tap the star next to any station to keep it here.",
     recent: "Recently played", presets: "Radio presets", removed: n => `Removed ${n}.`, undo: "Undo", added: n => `${n} is a favourite now.`,
-    favUnknown: "Star this station in its list, so the app knows where to find it.",
+    favAdd: n => `Add ${n} to favourites`, favRemove: n => `Remove ${n} from favourites`,
     seekDown: "Seek down", seekUp: "Seek up", tuneTo: "Tune to (MHz)", tune: "Tune",
     spotifyNote: "Choose music in the Spotify app and pick this radio as the speaker. Then play, pause and skip here.",
     sendFile: "Send a file", chooseFile: "Choose audio file", fileNote: "MP3, AAC, M4A, WAV or FLAC play as they are. Other audio is converted on the PC first.",
@@ -37,7 +37,7 @@ const WORDS = {
     noMatch: q => `Niets gevonden voor “${q}”.`, emptyList: "Deze lijst is leeg.", loading: "Laden…",
     favsEmpty: "Nog geen favorieten. Tik op de ster naast een zender om hem hier te bewaren.",
     recent: "Laatst gespeeld", presets: "Voorkeuzes van de radio", removed: n => `${n} verwijderd.`, undo: "Ongedaan", added: n => `${n} is nu een favoriet.`,
-    favUnknown: "Geef deze zender een ster in zijn lijst, dan weet de app waar hij staat.",
+    favAdd: n => `${n} toevoegen aan favorieten`, favRemove: n => `${n} uit favorieten halen`,
     seekDown: "Zoek omlaag", seekUp: "Zoek omhoog", tuneTo: "Afstemmen op (MHz)", tune: "Afstemmen",
     spotifyNote: "Kies muziek in de Spotify-app en kies deze radio als speaker. Daarna kun je hier spelen, pauzeren en overslaan.",
     sendFile: "Stuur een bestand", chooseFile: "Kies een audiobestand", fileNote: "MP3, AAC, M4A, WAV of FLAC spelen direct. Andere audio wordt eerst op de pc omgezet.",
@@ -149,9 +149,12 @@ function renderNow() {
   vol.style.setProperty("--fill", (vol.value / steps * 100) + "%");
   $("mute").setAttribute("aria-pressed", st.mute);
   put($("mute"), icon(st.mute ? "mute" : "vol"));
-  const cur = currentAsFav();
-  $("favNow").setAttribute("aria-pressed", !!(cur && S.favs.some(f => sameFav(f, cur))));
-  $("favNow").disabled = !st.power || id === "Spotify" || id === "DMR";
+  // The star only shows when something is on air that the app can find again.
+  const cur = st.power && [1, 2, 4].includes(st.playStatus) ? currentAsFav() : null;   // buffering, playing, rebuffering
+  const isFav = !!(cur && S.favs.some(f => sameFav(f, cur)));
+  $("favNow").hidden = !cur;
+  $("favNow").setAttribute("aria-pressed", isFav);
+  $("favNow").setAttribute("aria-label", cur ? t(isFav ? "favRemove" : "favAdd", cur.name) : "");
 }
 
 /* The station on air as a favourite: from the radio's list path when the app played it. */
@@ -160,8 +163,15 @@ function currentAsFav() {
   const id = (S.state.info.modes.find(m => m.index === st.mode) || {}).id;
   if (id === "FM" && st.frequency > 0 && st.frequency < 200000)
     return { mode: st.mode, path: [], name: `FM ${(st.frequency / 1000).toFixed(2)}`, freq: st.frequency };
+  if (id === "Spotify" || id === "DMR" || !st.name) return null;
   const r = S.recents[0];
   if (r && r.mode === st.mode && matches(r.name, st.name)) return { mode: r.mode, path: r.path, name: r.name };
+  // Picked on the radio itself, but it is in the list the app has open.
+  const b = S.browse;
+  if (b && b.live && b.mode === st.mode && b.items) {
+    const it = onAirItem(b.items);
+    if (it) return { mode: b.mode, path: b.path, name: it.name };
+  }
   if (id === "DAB" && st.name) {
     const items = S.browse && S.browse.mode === st.mode && !S.browse.path.length ? S.browse.items || [] : [];
     const it = onAirItem(items);
@@ -572,7 +582,7 @@ function wireNow() {
     control(st.playStatus === 2 ? (id === "IR" ? "stop" : "pause") : "play");
   };
   $("mute").onclick = () => act(() => api("mute", { on: !S.state.status.mute }));
-  $("favNow").onclick = () => { const f = currentAsFav(); if (f) toggleFav(f); else toast(t("favUnknown")); };
+  $("favNow").onclick = () => { const f = currentAsFav(); if (f) toggleFav(f); };
   const vol = $("vol");
   let timer;
   const send = () => api("volume", { value: +vol.value }).catch(fail);
@@ -594,6 +604,8 @@ async function refresh() {
   const st = S.state.status;
   const changed = st.mode !== S.lastMode || st.power !== S.lastPower;
   S.lastMode = st.mode; S.lastPower = st.power;
+  // Another phone or the MCP may have picked the station: get the recents it added.
+  if (st.name !== S.lastName) { S.lastName = st.name; S.recents = await api("recents").catch(() => S.recents); }
   renderNow();
   if (changed) { renderPages(); if (!S.busy) renderPage(S.page !== "favs" && S.page !== "own"); }
   else if (!S.busy) refreshOnAir();
