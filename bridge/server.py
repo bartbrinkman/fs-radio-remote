@@ -29,7 +29,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from fsapi import Radio, RadioError  # noqa: E402
+from fsapi import NAV_UP, Radio, RadioError  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
@@ -153,17 +153,20 @@ class App:
 
     def open(self, key: int, name: str) -> dict:
         with self.lock:
-            items = self.radio.nav_open(key)
+            # Keep our path in step with the radio even when the list then fails to load.
+            self.radio.nav_enable()
+            self.radio.set("nav.action.navigate", key)
             self.path.append({"key": key, "name": name})
-            return self._remember(items)
+            return self._remember(self.radio.nav_list())
 
     def up(self) -> dict:
         with self.lock:
             if not self.path:
                 return self._remember(self.radio.nav_list())
-            items = self.radio.nav_up()
+            self.radio.nav_enable()
+            self.radio.set("nav.action.navigate", NAV_UP)
             self.path.pop()
-            return self._remember(items)
+            return self._remember(self.radio.nav_list())
 
     def top(self) -> dict:
         with self.lock:
@@ -172,9 +175,12 @@ class App:
 
     def search(self, key: int, name: str, term: str) -> dict:
         with self.lock:
-            items = self.radio.nav_search(key, term)
+            # The radio searches when it opens the search item, with the term set beforehand.
+            self.radio.nav_enable()
+            self.radio.set("nav.searchTerm", term)
+            self.radio.set("nav.action.navigate", key)
             self.path.append({"key": key, "name": f"{name}: {term}"})
-            return self._remember(items)
+            return self._remember(self.radio.nav_list())
 
     def search_internet(self, term: str) -> dict:
         """Find the internet radio's own search item and run it."""

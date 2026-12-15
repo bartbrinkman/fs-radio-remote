@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import html
 import threading
+import re
 import time
 import urllib.parse
 import urllib.request
@@ -28,6 +29,32 @@ ITEM_TYPES = {0: "dir", 1: "item", 2: "search", 3: "unknown", 4: "form",
 
 class RadioError(Exception):
     pass
+
+
+_BAD_XML = re.compile(rb"[\x00-\x08\x0b\x0c\x0e-\x1f]")
+
+
+def _parse(body: bytes) -> ET.Element:
+    """Parse the radio's XML. Some station names carry bytes that are not valid
+    XML (control characters, a bare &): clean them up instead of failing."""
+    try:
+        return ET.fromstring(body)
+    except ET.ParseError:
+        # The radio sends at most about 6 kB and simply cuts a long list reply off.
+        # Keep the items that came through whole; the caller asks for the rest.
+        if body.startswith(b"<fsapiResponse>") and b"</fsapiResponse>" not in body:
+            cut = body.rfind(b"</item>")
+            if cut > 0:
+                try:
+                    return ET.fromstring(body[:cut + 7] + b"</fsapiResponse>")
+                except ET.ParseError:
+                    pass
+        clean = _BAD_XML.sub(b" ", body)
+        clean = re.sub(rb"&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)", b"&amp;", clean)
+        try:
+            return ET.fromstring(clean)
+        except ET.ParseError as e:
+            raise RadioError(f"the radio sent a reply that could not be read ({e})") from e
 
 
 def _value(el: ET.Element | None):
@@ -69,7 +96,7 @@ class Radio:
                         body = r.read()
                 except Exception as e:  # network or HTTP error
                     raise RadioError(f"radio not reachable: {e}") from e
-            root = ET.fromstring(body)
+            root = _parse(body)
             status = root.findtext("status")
             # The radio blocks a list while it is still loading it: wait and ask again.
             if status == "FS_NODE_BLOCKED" and op == "LIST_GET_NEXT" and time.time() < end:
@@ -93,7 +120,7 @@ class Radio:
             q = "&".join(f"node=netRemote.{n}" for n in nodes)
             url = f"http://{self.host}/fsapi/GET_MULTIPLE?pin={self.pin}&{q}"
             with self.lock, urllib.request.urlopen(url, timeout=self.timeout) as r:
-                root = ET.fromstring(r.read())
+                root = _parse(r.read())
             for resp in root.findall("fsapiResponse"):
                 n = (resp.findtext("node") or "").replace("netRemote.", "")
                 if resp.findtext("status") == "FS_OK":
@@ -113,8 +140,21 @@ class Radio:
         """Items after key `start` (-1: from the top), at most max_items."""
         items: list[dict] = []
         while True:
-            root = self._call("LIST_GET_NEXT", node, {"maxItems": str(min(100, max_items - len(items)))},
-                              suffix=f"/{start}")
+            try:
+                root = self._call("LIST_GET_NEXT", node, {"maxItems": str(min(100, max_items - len(items)))},
+                                  suffix=f"/{start}")
+            except RadioError:
+                if not items:
+                    raise
+                # Mid-list FS_FAIL: the radio is still fetching. Ask again a few times;
+                # some firmware also ends a list this way instead of FS_LIST_END.
+                tries = getattr(self, "_mid_tries", 0)
+                if tries < 8:
+                    self._mid_tries = tries + 1
+                    time.sleep(0.5)
+                    continue
+                break
+            self._mid_tries = 0
             batch = root.findall("item")
             for it in batch:
                 d = {"key": int(it.get("key"))}
@@ -191,7 +231,13 @@ class Radio:
     def nav_list(self, start: int = -1, max_items: int = 400) -> list[dict]:
         self.nav_enable()
         self.nav_wait()
-        items = self.list("nav.list", max_items=max_items, start=start)
+        try:
+            items = self.list("nav.list", max_items=max_items, start=start)
+        except RadioError:
+            # An empty folder answers FS_FAIL instead of an empty list.
+            if self.nav_count() == 0 or start != -1:
+                return []
+            raise
         for it in items:
             it["kind"] = ITEM_TYPES.get(it.get("type"), "unknown")
             it["name"] = (it.get("name") or "").strip()
@@ -220,9 +266,8 @@ class Radio:
 
     def nav_search(self, key: int, term: str) -> list[dict]:
         self.nav_enable()
+        self.set("nav.searchTerm", term)       # must come before opening the search item
         self.set("nav.action.navigate", key)
-        self.nav_wait()
-        self.set("nav.searchTerm", term)
         return self.nav_list()
 
     def nav_root(self) -> list[dict]:

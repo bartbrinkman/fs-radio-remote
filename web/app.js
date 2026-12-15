@@ -196,12 +196,51 @@ function renderPages() {
   const sel = bar.querySelector('[aria-selected="true"]');
   if (sel) sel.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
-function openPage(id) {
+function openPage(id, fromHistory) {
   if (S.page !== id) { S.filter = ""; S.searchKey = null; }
   S.page = id; localStorage.setItem("page", id);
+  if (!fromHistory) histPush();
   renderPages(); renderPage(true);
   window.scrollTo({ top: 0 });
 }
+
+/* ------------------------------------------------------------------ history
+   Every page and every folder gets a history entry, so the phone's back
+   gesture (swipe from the edge) walks back through them. */
+const H = JSON.parse(sessionStorage.getItem("hist") || "[]");   // our copy of the entries, by idx
+const depth = () => (S.browse && S.browse.live && S.browse.mode === curMode() && S.page === pageOfMode(S.browse.mode)) ? S.browse.path.length : 0;
+const pageOfMode = m => (S.state?.info.modes.find(x => x.index === m) || {}).id;
+function histSave(st) { H[st.idx] = { page: st.page, depth: st.depth }; H.length = st.idx + 1; sessionStorage.setItem("hist", JSON.stringify(H)); }
+function histPush() {
+  const cur = history.state, st = { page: S.page, depth: depth(), idx: cur && cur.idx != null ? cur.idx + 1 : 0 };
+  if (cur && cur.page === st.page && cur.depth === st.depth) return histReplace();
+  history.pushState(st, "", "?page=" + S.page); histSave(st);
+}
+function histReplace() {
+  const cur = history.state, st = { page: S.page, depth: depth(), idx: cur && cur.idx != null ? cur.idx : 0 };
+  history.replaceState(st, "", "?page=" + S.page); histSave(st);
+}
+/* Go up n folders: through history when those entries are there, so they stay in step. */
+function goUp(n) {
+  const cur = history.state, d = depth();
+  if (cur && cur.idx >= n && H.length > cur.idx) {
+    const ok = [...Array(n)].every((_, i) => { const e = H[cur.idx - 1 - i]; return e && e.page === S.page && e.depth === d - 1 - i; });
+    if (ok) return history.go(-n);
+  }
+  if (n > 1 && n >= d) return nav("browse/top");
+  (async () => { for (let i = 0; i < n; i++) await nav("browse/up"); })();
+}
+const idle = async () => { while (S.busy) await new Promise(r => setTimeout(r, 100)); };
+window.addEventListener("popstate", async e => {
+  const st = e.state;
+  if (!st || !S.state || !$("pages").childElementCount) return;
+  await idle();
+  if (st.page !== S.page) return openPage(st.page, true);
+  const d = depth();
+  if (st.depth === 0 && d > 1) await nav("browse/top", undefined, true);
+  else for (let i = 0; i < d - st.depth; i++) await nav("browse/up", undefined, true);
+  histReplace();
+});
 
 /* ------------------------------------------------------------------ pages */
 function renderPage(load) {
@@ -304,15 +343,15 @@ async function renderBrowse(p, load) {
     try {
       const r = await api("browse?mode=" + p.mode);
       S.browse = r;
-      if (S.page === p.id) renderBrowse(p, false);
+      if (S.page === p.id) { renderBrowse(p, false); histReplace(); }
     } catch (e) { fail(e); }
   }
 }
 function crumbs(b) {
   const path = b ? b.path : [];
   return h("nav", { class: "crumbs", "aria-label": "Path" },
-    path.length ? h("button", { class: "icon", "aria-label": t("back"), onclick: () => nav("browse/up") }, icon("back")) : null,
-    h("ol", {}, h("li", {}, path.length ? h("button", { onclick: () => nav("browse/top") }, t("top")) : t("top")),
+    path.length ? h("button", { class: "icon", "aria-label": t("back"), onclick: () => goUp(1) }, icon("back")) : null,
+    h("ol", {}, h("li", {}, path.length ? h("button", { onclick: () => goUp(path.length) }, t("top")) : t("top")),
       path.map((n, i) => h("li", {}, i < path.length - 1 ? h("button", { onclick: () => upTo(path.length - 1 - i) }, n) : n))));
 }
 function filterField(n) {
@@ -363,7 +402,7 @@ function listEl(items, b, live) {
       starBtn(fav, S.favs.some(f => sameFav(f, fav))));
   }), more);
 }
-async function nav(route, body) {
+async function nav(route, body, fromHistory) {
   if (S.busy) return;
   S.busy = true;
   const list = $("page").querySelector(".list");
@@ -377,12 +416,11 @@ async function nav(route, body) {
   clearTimeout(slow);
   S.busy = false;
   renderPage(false);
+  if (!fromHistory) (route === "browse/open" || route === "browse/search" ? histPush : histReplace)();
   const sec = $("page").querySelector(".crumbs");
   if (sec && sec.getBoundingClientRect().top < 0) sec.scrollIntoView({ block: "start" });
 }
-async function upTo(n) {
-  for (let i = 0; i < n; i++) await nav("browse/up");
-}
+function upTo(n) { goUp(n); }
 async function playItem(b, it, live) {
   if (S.busy) return;
   await act(() => api("play", { mode: b.mode, path: b.path, name: it.name, key: live ? it.key : undefined }), true);
@@ -604,6 +642,7 @@ async function start() {
   wireNow();
   S.lastMode = S.state.status.mode; S.lastPower = S.state.status.power;
   try { [S.favs, S.recents] = await Promise.all([api("favourites"), api("recents")]); } catch { }
+  histReplace();
   renderNow(); renderPages(); renderPage(true);
   setInterval(() => { if (!document.hidden) refresh(); }, 2500);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
